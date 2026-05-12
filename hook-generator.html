@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hook Generator</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:     #111111;
+  --card:   #1e1e1e;
+  --border: #2a2a2a;
+  --border2:#333333;
+  --text:   #ffffff;
+  --muted:  #888888;
+  --muted2: #aaaaaa;
+  --blue:   #0066ff;
+  --blue-h: #0052cc;
+  --green:  #22c55e;
+  --radius: 7px;
+}
+
+html,body{
+  min-height:100vh;
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  line-height:1.5;
+}
+
+.shell{
+  max-width:640px;
+  margin:0 auto;
+  padding:40px 24px 80px;
+}
+
+/* ── header ── */
+.header{
+  display:flex;align-items:baseline;justify-content:space-between;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:28px;
+}
+.app-name{font-size:14px;font-weight:600}
+.app-sub{font-size:12px;color:var(--muted)}
+
+/* ── form ── */
+.field{display:flex;flex-direction:column;gap:5px;margin-bottom:10px}
+
+label{
+  font-size:11px;font-weight:500;
+  color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em;
+}
+
+input[type=text],
+input[type=password],
+select{
+  background:var(--card);
+  border:1px solid var(--border2);
+  border-radius:var(--radius);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  padding:9px 11px;
+  outline:none;width:100%;
+  transition:border-color .15s;
+}
+select{
+  appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23888' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;cursor:pointer;
+}
+input:focus,select:focus{border-color:var(--blue)}
+::placeholder{color:#444}
+
+.form-footer{
+  display:flex;align-items:center;justify-content:flex-end;
+  margin-top:10px;
+}
+
+/* ── button ── */
+.btn{
+  display:flex;align-items:center;gap:7px;
+  background:var(--blue);color:#fff;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:600;
+  padding:8px 18px;border:none;border-radius:var(--radius);
+  cursor:pointer;
+  transition:background .15s,opacity .15s;
+  white-space:nowrap;
+}
+.btn:hover:not(:disabled){background:var(--blue-h)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+.spinner{
+  width:12px;height:12px;
+  border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .6s linear infinite;
+  display:none;flex-shrink:0;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn.loading .spinner{display:block}
+.btn.loading .btn-icon{display:none}
+
+/* ── error ── */
+.error-strip{
+  display:none;align-items:center;gap:8px;
+  background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);
+  border-radius:var(--radius);padding:9px 12px;
+  color:#f87171;font-size:12px;margin-top:10px;
+}
+.error-strip.show{display:flex}
+
+/* ── divider ── */
+.divider{height:1px;background:var(--border);margin:28px 0}
+
+/* ── results ── */
+#results{display:none}
+#results.show{display:block}
+
+.results-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;
+}
+.results-title{font-size:13px;font-weight:600}
+.results-meta{font-size:11px;color:var(--muted)}
+
+/* hook rows */
+.hook-card{
+  background:var(--card);
+  border:1px solid var(--border2);
+  border-radius:var(--radius);
+  padding:14px 16px;
+  margin-bottom:6px;
+  display:flex;align-items:flex-start;gap:12px;
+  opacity:0;transform:translateY(8px);
+  transition:opacity .3s,transform .3s;
+}
+.hook-card.visible{opacity:1;transform:translateY(0)}
+.hook-card:nth-child(1){transition-delay:.04s}
+.hook-card:nth-child(2){transition-delay:.09s}
+.hook-card:nth-child(3){transition-delay:.14s}
+.hook-card:nth-child(4){transition-delay:.19s}
+.hook-card:nth-child(5){transition-delay:.24s}
+
+.hook-num{
+  font-size:10px;font-weight:600;
+  min-width:17px;height:17px;
+  background:var(--border2);color:var(--muted);
+  border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:2px;
+}
+.hook-content{flex:1}
+.hook-angle{
+  font-size:10px;font-weight:500;
+  text-transform:uppercase;letter-spacing:.07em;
+  color:var(--muted);margin-bottom:5px;
+}
+.hook-text{font-size:13px;font-weight:500;line-height:1.5;color:var(--text)}
+
+.hook-copy{
+  background:none;border:1px solid var(--border2);
+  border-radius:4px;color:var(--muted);
+  font-family:'Inter',sans-serif;font-size:10px;font-weight:500;
+  padding:3px 8px;cursor:pointer;flex-shrink:0;margin-top:2px;
+  transition:color .15s,border-color .15s;
+}
+.hook-copy:hover{color:var(--text);border-color:#555}
+.hook-copy.copied{color:var(--green);border-color:rgba(34,197,94,.3)}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <span class="app-name">Hook Generator</span>
+    <span class="app-sub">Meta Ads</span>
+  </div>
+
+  <input type="hidden" id="api-key" value="YOUR_API_KEY_HERE"/>
+
+  <div class="field">
+    <label for="brand-voice">Brand Voice</label>
+    <select id="brand-voice">
+      <option value="Bold">Bold — Confident, punchy, no fluff</option>
+      <option value="Conversational">Conversational — Friendly, relatable, human</option>
+      <option value="Professional">Professional — Polished, authoritative, trust-driven</option>
+      <option value="Edgy">Edgy — Provocative, contrarian, attention-grabbing</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="topic">Product or Topic</label>
+    <input type="text" id="topic" placeholder="e.g. AI meal planning app for busy moms" autocomplete="off"/>
+  </div>
+
+  <div class="error-strip" id="error-strip">
+    <span>⚠</span><span id="error-msg">Something went wrong.</span>
+  </div>
+
+  <div class="form-footer">
+    <button class="btn" id="gen-btn" onclick="generateHooks()">
+      <span class="spinner"></span>
+      <span class="btn-icon">↗</span>
+      <span>Generate Hooks</span>
+    </button>
+  </div>
+
+  <div id="results">
+    <div class="divider"></div>
+    <div class="results-header">
+      <span class="results-title">Generated Hooks</span>
+      <span class="results-meta" id="results-meta"></span>
+    </div>
+    <div id="hooks-list"></div>
+  </div>
+
+</div>
+<script>
+async function generateHooks() {
+  const apiKey = document.getElementById('api-key').value.trim();
+  const topic  = document.getElementById('topic').value.trim();
+  const voice  = document.getElementById('brand-voice').value;
+  const btn    = document.getElementById('gen-btn');
+  const errStrip = document.getElementById('error-strip');
+
+  errStrip.classList.remove('show');
+
+  if (!apiKey) { showError('Please enter your Anthropic API key.'); return; }
+  if (!topic)  { showError('Please enter a product or topic.'); return; }
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+
+  const prompt = `You are an elite Meta (Facebook/Instagram) ad copywriter specialising in direct-response hooks.
+
+Generate exactly 5 powerful Meta ad hooks for: "${topic}"
+Brand Voice: ${voice}
+
+Write every hook in a ${voice} tone:
+- Bold: confident, punchy, no fluff — short declarative statements that hit hard
+- Conversational: friendly, relatable, human — like a friend giving advice
+- Professional: polished, authoritative, trust-driven — credible and measured
+- Edgy: provocative, contrarian, attention-grabbing — challenges assumptions
+
+For each hook, provide:
+- A short ANGLE label (2–4 words, e.g. "Pain Point", "Bold Claim", "Curiosity Gap", "Social Proof", "Fear of Missing Out")
+- A punchy hook line (1–2 sentences max, written to stop the scroll)
+
+Respond ONLY with valid JSON — no markdown, no extra text — in this exact structure:
+[
+  { "angle": "...", "hook": "..." },
+  { "angle": "...", "hook": "..." },
+  { "angle": "...", "hook": "..." },
+  { "angle": "...", "hook": "..." },
+  { "angle": "...", "hook": "..." }
+]`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      showError(data?.error?.message || `API error ${res.status}`);
+      return;
+    }
+
+    const raw = data.content?.[0]?.text || '';
+    let hooks;
+    try {
+      hooks = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    } catch {
+      showError('Could not parse the response. Please try again.');
+      return;
+    }
+
+    renderHooks(hooks, topic, voice);
+
+  } catch (err) {
+    showError('Network error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+}
+
+function renderHooks(hooks, topic, voice) {
+  const results   = document.getElementById('results');
+  const hooksList = document.getElementById('hooks-list');
+  const meta      = document.getElementById('results-meta');
+
+  hooksList.innerHTML = '';
+  meta.textContent = `${topic} · ${voice}`;
+
+  hooks.forEach((h, i) => {
+    const card = document.createElement('div');
+    card.className = 'hook-card';
+    card.innerHTML = `
+      <div class="hook-num">${i + 1}</div>
+      <div class="hook-content">
+        <div class="hook-angle">${escHtml(h.angle)}</div>
+        <div class="hook-text">${escHtml(h.hook)}</div>
+      </div>
+      <button class="hook-copy" onclick="copyHook(this, \`${escAttr(h.hook)}\`)">Copy</button>`;
+    hooksList.appendChild(card);
+    setTimeout(() => card.classList.add('visible'), 40 + i * 55);
+  });
+
+  results.classList.add('show');
+  setTimeout(() => results.scrollIntoView({ behavior: 'smooth', block: 'start' }), 100);
+}
+
+function copyHook(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function showError(msg) {
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-strip').classList.add('show');
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(str) {
+  return String(str).replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/\$/g,'\\$');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  document.getElementById('topic').addEventListener('keydown', e => {
+    if (e.key === 'Enter') generateHooks();
+  });
+});
+</script>
+</body>
+</html>

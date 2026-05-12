@@ -1,0 +1,625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ad Research Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --bg:      #111111;
+  --card:    #1e1e1e;
+  --border:  #2a2a2a;
+  --border2: #333333;
+  --text:    #ffffff;
+  --muted:   #888888;
+  --muted2:  #aaaaaa;
+  --blue:    #0066ff;
+  --blue-h:  #0052cc;
+  --green:   #22c55e;
+  --red:     #ef4444;
+  --radius:  7px;
+}
+
+html{scroll-behavior:smooth}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  min-height:100vh;
+}
+
+.shell{
+  max-width:840px;
+  margin:0 auto;
+  padding:40px 24px 80px;
+}
+
+/* ── header ── */
+.header{
+  display:flex;align-items:baseline;justify-content:space-between;
+  padding-bottom:16px;
+  border-bottom:1px solid var(--border);
+  margin-bottom:28px;
+}
+.app-name{font-size:14px;font-weight:600;color:var(--text)}
+.app-sub{font-size:12px;color:var(--muted)}
+
+/* ── form ── */
+.row-2{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-bottom:10px;
+}
+@media(max-width:540px){.row-2{grid-template-columns:1fr}}
+
+.field{display:flex;flex-direction:column;gap:5px}
+
+label{
+  font-size:11px;font-weight:500;
+  color:var(--muted);
+  text-transform:uppercase;letter-spacing:.06em;
+}
+
+input[type=text],
+input[type=password],
+textarea,
+select{
+  background:var(--card);
+  border:1px solid var(--border2);
+  border-radius:var(--radius);
+  color:var(--text);
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  outline:none;width:100%;
+  transition:border-color .15s;
+}
+input[type=text],input[type=password]{padding:9px 11px}
+textarea{padding:10px 11px;resize:vertical;min-height:86px;line-height:1.55}
+select{
+  padding:9px 11px;appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%23888' d='M0 0l5 6 5-6z'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;cursor:pointer;
+}
+input:focus,textarea:focus,select:focus{border-color:var(--blue)}
+::placeholder{color:#444}
+
+.form-footer{
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;margin-top:10px;flex-wrap:wrap;
+}
+.char-note{font-size:11px;color:var(--muted)}
+
+/* ── button ── */
+.btn-analyze{
+  display:flex;align-items:center;gap:7px;
+  background:var(--blue);color:#fff;
+  font-family:'Inter',sans-serif;font-size:13px;font-weight:600;
+  padding:8px 18px;border:none;border-radius:var(--radius);
+  cursor:pointer;
+  transition:background .15s,opacity .15s;
+  white-space:nowrap;flex-shrink:0;
+}
+.btn-analyze:hover:not(:disabled){background:var(--blue-h)}
+.btn-analyze:disabled{opacity:.4;cursor:not-allowed}
+
+.spinner{
+  width:12px;height:12px;
+  border:2px solid rgba(255,255,255,.3);
+  border-top-color:#fff;border-radius:50%;
+  animation:spin .6s linear infinite;
+  display:none;flex-shrink:0;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.btn-analyze.loading .spinner{display:block}
+.btn-analyze.loading .btn-icon{display:none}
+
+/* ── error ── */
+.error-strip{
+  display:none;align-items:center;gap:8px;
+  background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.18);
+  border-radius:var(--radius);padding:9px 12px;
+  color:#f87171;font-size:12px;margin-top:10px;
+}
+.error-strip.show{display:flex}
+
+/* ── progress ── */
+.progress-wrap{
+  display:none;
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:15px 16px;margin-top:16px;
+}
+.progress-wrap.show{display:block}
+.progress-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.progress-label{font-size:12px;color:var(--muted2)}
+.progress-pct{font-size:12px;color:var(--blue);font-weight:600}
+.progress-track{height:2px;background:var(--border2);border-radius:99px;overflow:hidden}
+.progress-bar{height:100%;background:var(--blue);border-radius:99px;width:0%;transition:width .45s ease}
+.progress-steps{display:flex;gap:5px;margin-top:10px;flex-wrap:wrap}
+.step-chip{
+  font-size:10px;letter-spacing:.05em;text-transform:uppercase;font-weight:500;
+  padding:2px 8px;border-radius:99px;
+  background:var(--border);color:var(--muted);border:1px solid transparent;
+  transition:all .25s;
+}
+.step-chip.active{background:rgba(0,102,255,.1);color:var(--blue);border-color:rgba(0,102,255,.2)}
+.step-chip.done{background:rgba(34,197,94,.07);color:var(--green);border-color:rgba(34,197,94,.18)}
+
+/* ── section divider ── */
+.divider{height:1px;background:var(--border);margin:28px 0}
+
+/* ── results ── */
+#results{display:none}
+#results.show{display:block}
+
+.results-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;flex-wrap:wrap;gap:8px;
+}
+.results-title{font-size:13px;font-weight:600}
+.results-voice{
+  font-size:11px;color:var(--muted);
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:5px;padding:3px 9px;
+}
+
+.cards-grid{
+  display:grid;grid-template-columns:1fr 1fr;
+  gap:8px;margin-bottom:8px;
+}
+@media(max-width:540px){.cards-grid{grid-template-columns:1fr}}
+
+.result-card{
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:16px;
+  opacity:0;transform:translateY(8px);
+  transition:opacity .3s,transform .3s;
+}
+.result-card.visible{opacity:1;transform:translateY(0)}
+.result-card:nth-child(1){transition-delay:.04s}
+.result-card:nth-child(2){transition-delay:.09s}
+.result-card:nth-child(3){transition-delay:.14s}
+.result-card.wide{grid-column:1/-1}
+
+.card-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+.card-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted2)}
+.card-count{font-size:11px;color:var(--muted)}
+
+/* items */
+.item-list{display:flex;flex-direction:column;gap:11px}
+.item{display:flex;gap:9px;align-items:flex-start}
+.item-num{
+  font-size:10px;font-weight:600;min-width:17px;height:17px;
+  border-radius:4px;display:flex;align-items:center;justify-content:center;
+  flex-shrink:0;margin-top:2px;
+  background:var(--border2);color:var(--muted);
+}
+.item-body{flex:1}
+.item-headline{font-size:13px;font-weight:600;line-height:1.4;margin-bottom:2px}
+.item-sub{font-size:12px;color:var(--muted2);line-height:1.5}
+
+/* hooks */
+.hook-row{
+  display:flex;align-items:flex-start;gap:10px;
+  padding:10px 0;border-bottom:1px solid var(--border);
+}
+.hook-row:last-child{border-bottom:none;padding-bottom:0}
+.hook-row:first-child{padding-top:0}
+.hook-num{
+  font-size:10px;font-weight:600;
+  background:var(--border2);color:var(--muted);
+  border-radius:4px;padding:2px 6px;flex-shrink:0;margin-top:3px;
+}
+.hook-text{font-size:13px;line-height:1.5;flex:1}
+.copy-btn{
+  background:none;border:1px solid var(--border2);
+  border-radius:4px;color:var(--muted);
+  font-family:'Inter',sans-serif;font-size:10px;font-weight:500;
+  padding:3px 8px;cursor:pointer;flex-shrink:0;margin-top:3px;
+  transition:color .15s,border-color .15s;
+}
+.copy-btn:hover{color:var(--text);border-color:#555}
+.copy-btn.copied{color:var(--green);border-color:rgba(34,197,94,.3)}
+
+/* hooks card has extra bottom padding for the wide row */
+#card-hooks{transition-delay:.19s}
+
+/* export */
+.export-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  background:var(--card);border:1px solid var(--border2);
+  border-radius:var(--radius);padding:11px 14px;margin-top:8px;
+  flex-wrap:wrap;gap:8px;
+  opacity:0;transform:translateY(4px);
+  transition:opacity .3s .2s,transform .3s .2s;
+}
+.export-bar.visible{opacity:1;transform:translateY(0)}
+.export-note{font-size:11px;color:var(--muted)}
+.export-btns{display:flex;gap:6px}
+.btn-export{
+  background:none;border:1px solid var(--border2);
+  border-radius:5px;color:var(--muted2);
+  font-family:'Inter',sans-serif;font-size:11px;font-weight:500;
+  padding:5px 11px;cursor:pointer;
+  transition:color .15s,border-color .15s;
+}
+.btn-export:hover{color:var(--text);border-color:#555}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="header">
+    <span class="app-name">Ad Research Tool</span>
+    <span class="app-sub">Meta Ads Intelligence</span>
+  </div>
+
+  <input type="hidden" id="api-key" value="YOUR_API_KEY_HERE"/>
+
+  <div class="field" style="margin-bottom:10px">
+    <label for="brand-voice">Brand Voice</label>
+    <select id="brand-voice">
+      <option value="Bold">Bold — Confident, punchy, no fluff</option>
+      <option value="Conversational">Conversational — Friendly, relatable, human</option>
+      <option value="Professional">Professional — Polished, authoritative, trust-driven</option>
+      <option value="Edgy">Edgy — Provocative, contrarian, attention-grabbing</option>
+    </select>
+  </div>
+
+  <div class="field">
+    <label for="product-input">Product URL or Description</label>
+    <textarea id="product-input" placeholder="Paste a product URL or describe your product — what it does, who it's for, what makes it different..."></textarea>
+  </div>
+
+  <div class="form-footer">
+    <span class="char-note" id="char-count">0 characters</span>
+    <button class="btn-analyze" id="analyze-btn" onclick="runAnalysis()">
+      <span class="spinner"></span>
+      <span class="btn-icon">↗</span>
+      <span>Analyze</span>
+    </button>
+  </div>
+
+  <div class="error-strip" id="error-strip">
+    <span>⚠</span><span id="error-msg">Something went wrong.</span>
+  </div>
+
+  <div class="progress-wrap" id="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-label" id="progress-label">Initializing…</span>
+      <span class="progress-pct" id="progress-pct">0%</span>
+    </div>
+    <div class="progress-track"><div class="progress-bar" id="progress-bar"></div></div>
+    <div class="progress-steps">
+      <span class="step-chip" id="step-0">Research</span>
+      <span class="step-chip" id="step-1">Pain Points</span>
+      <span class="step-chip" id="step-2">Ad Angles</span>
+      <span class="step-chip" id="step-3">Competitors</span>
+      <span class="step-chip" id="step-4">Hooks</span>
+    </div>
+  </div>
+
+  <div id="results">
+    <div class="divider"></div>
+    <div class="results-header">
+      <span class="results-title">Analysis Results</span>
+      <span class="results-voice" id="voice-badge">Voice: Bold</span>
+    </div>
+
+    <div class="cards-grid">
+      <div class="result-card" id="card-pain">
+        <div class="card-header">
+          <span class="card-title">Pain Points</span>
+          <span class="card-count">3 identified</span>
+        </div>
+        <div class="item-list" id="pain-list"></div>
+      </div>
+
+      <div class="result-card" id="card-angles">
+        <div class="card-header">
+          <span class="card-title">Ad Angles</span>
+          <span class="card-count">3 strategies</span>
+        </div>
+        <div class="item-list" id="angles-list"></div>
+      </div>
+
+      <div class="result-card" id="card-comp">
+        <div class="card-header">
+          <span class="card-title">Competitor Positioning</span>
+          <span class="card-count">3 plays</span>
+        </div>
+        <div class="item-list" id="comp-list"></div>
+      </div>
+    </div>
+
+    <div class="result-card wide" id="card-hooks">
+      <div class="card-header">
+        <span class="card-title">Ready-to-Use Hooks</span>
+        <span class="card-count">5 hooks · top angle</span>
+      </div>
+      <div id="hooks-list"></div>
+    </div>
+
+    <div class="export-bar" id="export-bar">
+      <span class="export-note">Analysis complete</span>
+      <div class="export-btns">
+        <button class="btn-export" onclick="copyAll()">Copy all</button>
+        <button class="btn-export" onclick="downloadTxt()">Download .txt</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+const productInput = document.getElementById('product-input');
+productInput.addEventListener('input', () => {
+  document.getElementById('char-count').textContent = `${productInput.value.length} characters`;
+});
+
+const steps = ['Research','Pain Points','Ad Angles','Competitors','Hooks'];
+let progressTimer = null;
+
+function setProgress(pct, label, activeStep) {
+  document.getElementById('progress-bar').style.width = pct + '%';
+  document.getElementById('progress-pct').textContent = pct + '%';
+  document.getElementById('progress-label').textContent = label;
+  steps.forEach((_, i) => {
+    const chip = document.getElementById(`step-${i}`);
+    chip.className = 'step-chip' + (i < activeStep ? ' done' : i === activeStep ? ' active' : '');
+  });
+}
+
+function startFakeProgress() {
+  const milestones = [
+    [5,'Parsing product context…',0],
+    [20,'Identifying pain points…',1],
+    [40,'Mapping ad angles…',2],
+    [60,'Researching competitor positioning…',3],
+    [80,'Crafting hooks…',4],
+    [90,'Finalizing output…',4],
+  ];
+  let i = 0;
+  progressTimer = setInterval(() => {
+    if (i < milestones.length) {
+      const [pct, label, step] = milestones[i++];
+      setProgress(pct, label, step);
+    }
+  }, 700);
+}
+
+function stopProgress() {
+  clearInterval(progressTimer);
+  setProgress(100, 'Analysis complete', 5);
+}
+
+async function runAnalysis() {
+  const apiKey   = document.getElementById('api-key').value.trim();
+  const voice    = document.getElementById('brand-voice').value;
+  const product  = productInput.value.trim();
+  const btn      = document.getElementById('analyze-btn');
+  const errStrip = document.getElementById('error-strip');
+
+  errStrip.classList.remove('show');
+
+  if (!apiKey)  { showError('Please enter your Anthropic API key.'); return; }
+  if (!product) { showError('Please enter a product URL or description.'); return; }
+
+  btn.disabled = true;
+  btn.classList.add('loading');
+  document.getElementById('results').classList.remove('show');
+  document.getElementById('progress-wrap').classList.add('show');
+  setProgress(0, 'Starting analysis…', -1);
+  startFakeProgress();
+
+  const prompt = `You are a senior Meta (Facebook/Instagram) ads strategist at a top-tier performance marketing agency. Your job is to deliver deep, actionable ad intelligence.
+
+Analyze this product/URL: "${product}"
+Brand Voice: ${voice}
+
+Return ONLY a valid JSON object with exactly this structure (no markdown, no preamble):
+
+{
+  "painPoints": [
+    {"headline": "...", "description": "..."},
+    {"headline": "...", "description": "..."},
+    {"headline": "...", "description": "..."}
+  ],
+  "adAngles": [
+    {"headline": "...", "description": "..."},
+    {"headline": "...", "description": "..."},
+    {"headline": "...", "description": "..."}
+  ],
+  "competitorPositioning": [
+    {"headline": "...", "description": "..."},
+    {"headline": "...", "description": "..."},
+    {"headline": "...", "description": "..."}
+  ],
+  "hooks": ["...","...","...","...","..."],
+  "topAngle": "..."
+}
+
+Requirements:
+- painPoints: 3 deep, specific customer pain points this product solves. Headlines 3–6 words, descriptions 1–2 sentences.
+- adAngles: 3 distinct Meta ad strategies (e.g. Problem-Agitate-Solve, Social Proof, Transformation). Headlines name the angle, descriptions explain why it works for THIS product.
+- competitorPositioning: 3 ways to position against competitors/alternatives — what gap to exploit. Be specific about how to frame the superiority.
+- hooks: 5 scroll-stopping first lines written in the ${voice} voice. Based on the top angle. 1–2 sentences max. Start some with numbers, questions, or bold statements.
+- topAngle: 3–5 word name of the strongest angle from the 3 above.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1800,
+        messages: [{role:'user', content: prompt}]
+      })
+    });
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      stopProgress();
+      showError(data?.error?.message || `API error ${res.status}`);
+      return;
+    }
+
+    const raw = data.content?.[0]?.text || '';
+    let parsed;
+    try {
+      parsed = JSON.parse(raw.replace(/```json|```/g, '').trim());
+    } catch {
+      stopProgress();
+      showError('Could not parse response. Please try again.');
+      return;
+    }
+
+    stopProgress();
+    setTimeout(() => renderResults(parsed, voice), 350);
+
+  } catch(err) {
+    stopProgress();
+    showError('Network error: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+  }
+}
+
+function renderResults(data, voice) {
+  document.getElementById('progress-wrap').classList.remove('show');
+  document.getElementById('results').classList.add('show');
+  document.getElementById('voice-badge').textContent = `Voice: ${voice}`;
+
+  ['card-pain','card-angles','card-comp','card-hooks'].forEach(id =>
+    document.getElementById(id).classList.remove('visible')
+  );
+
+  renderItems('pain-list',   data.painPoints || []);
+  renderItems('angles-list', data.adAngles || []);
+  renderItems('comp-list',   data.competitorPositioning || []);
+  renderHooks('hooks-list',  data.hooks || []);
+
+  requestAnimationFrame(() => {
+    ['card-pain','card-angles','card-comp','card-hooks'].forEach((id, i) =>
+      setTimeout(() => document.getElementById(id).classList.add('visible'), i * 60)
+    );
+    setTimeout(() => document.getElementById('export-bar').classList.add('visible'), 300);
+  });
+
+  setTimeout(() => document.getElementById('results').scrollIntoView({behavior:'smooth', block:'start'}), 150);
+}
+
+function renderItems(containerId, items) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  items.forEach((item, i) => {
+    const div = document.createElement('div');
+    div.className = 'item';
+    div.innerHTML = `
+      <div class="item-num">${i+1}</div>
+      <div class="item-body">
+        <div class="item-headline">${esc(item.headline || '')}</div>
+        <div class="item-sub">${esc(item.description || '')}</div>
+      </div>`;
+    el.appendChild(div);
+  });
+}
+
+function renderHooks(containerId, hooks) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  hooks.forEach((hook, i) => {
+    const row = document.createElement('div');
+    row.className = 'hook-row';
+    row.innerHTML = `
+      <span class="hook-num">${i+1}</span>
+      <span class="hook-text">${esc(hook)}</span>
+      <button class="copy-btn" onclick="copyHook(this,'${escAttr(hook)}')">Copy</button>`;
+    el.appendChild(row);
+  });
+}
+
+function copyHook(btn, text) {
+  navigator.clipboard.writeText(text).then(() => {
+    btn.textContent = '✓';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+
+function showError(msg) {
+  document.getElementById('progress-wrap').classList.remove('show');
+  document.getElementById('error-msg').textContent = msg;
+  document.getElementById('error-strip').classList.add('show');
+}
+
+function gatherText() {
+  const lines = ['Ad Research Tool — Analysis\n'];
+  lines.push('PAIN POINTS');
+  document.querySelectorAll('#pain-list .item').forEach((el,i) => {
+    lines.push(`${i+1}. ${el.querySelector('.item-headline').textContent}`);
+    lines.push(`   ${el.querySelector('.item-sub').textContent}`);
+  });
+  lines.push('\nAD ANGLES');
+  document.querySelectorAll('#angles-list .item').forEach((el,i) => {
+    lines.push(`${i+1}. ${el.querySelector('.item-headline').textContent}`);
+    lines.push(`   ${el.querySelector('.item-sub').textContent}`);
+  });
+  lines.push('\nCOMPETITOR POSITIONING');
+  document.querySelectorAll('#comp-list .item').forEach((el,i) => {
+    lines.push(`${i+1}. ${el.querySelector('.item-headline').textContent}`);
+    lines.push(`   ${el.querySelector('.item-sub').textContent}`);
+  });
+  lines.push('\nHOOKS');
+  document.querySelectorAll('#hooks-list .hook-row').forEach((el,i) => {
+    lines.push(`${i+1}. ${el.querySelector('.hook-text').textContent}`);
+  });
+  return lines.join('\n');
+}
+
+function copyAll() {
+  navigator.clipboard.writeText(gatherText()).then(() => {
+    const btn = event.target.closest('.btn-export');
+    const orig = btn.textContent;
+    btn.textContent = 'Copied!';
+    setTimeout(() => btn.textContent = orig, 2000);
+  });
+}
+
+function downloadTxt() {
+  const blob = new Blob([gatherText()], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ad-research.txt';
+  a.click();
+}
+
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function escAttr(s) {
+  return String(s).replace(/\\/g,'\\\\').replace(/`/g,'\\`').replace(/'/g,"\\'").replace(/\$/g,'\\$');
+}
+
+productInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) runAnalysis();
+});
+</script>
+</body>
+</html>
